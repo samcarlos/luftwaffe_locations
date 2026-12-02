@@ -1,0 +1,452 @@
+<title>Luftwaffe Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+/* layout: full-width map with a narrow dossier column; timeline strip pinned under the map */
+:root{
+  --bg:#faf7f0; --panel:#f1ecdf; --ink:#26221a; --ink2:#6b6355; --line:#d8d0bf;
+  --sea:#e7e9e3; --land:#f6f2e6; --border:#b9b2a0;
+  --fighter:#c2791f; --nf:#b0508b; --bomber:#4a7fb5; --ga:#3a8f5f; --loss:#b3372b; --accent:#8a6d3b;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#131b26; --panel:#1a2432; --ink:#e8e4d8; --ink2:#97a0ad; --line:#2c3a4d;
+  --sea:#101722; --land:#223040; --border:#4e617a;
+  --fighter:#c9821f; --nf:#d06ba8; --bomber:#5a95d6; --ga:#3f9a68; --loss:#e05d4e; --accent:#c8a86b;
+  color-scheme: dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#131b26; --panel:#1a2432; --ink:#e8e4d8; --ink2:#97a0ad; --line:#2c3a4d;
+  --sea:#101722; --land:#223040; --border:#4e617a;
+  --fighter:#c9821f; --nf:#d06ba8; --bomber:#5a95d6; --ga:#3f9a68; --loss:#e05d4e; --accent:#c8a86b;
+  color-scheme: dark;
+}
+body{ background:var(--bg); color:var(--ink); font:15px/1.5 Inter,system-ui,sans-serif;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 24px; }
+.wrap{ max-width:1200px; margin:0 auto; }
+header{ display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 18px; padding-block:18px 6px; }
+h1{ font:700 clamp(22px,3.5vw,32px)/1.1 Spectral,Georgia,serif; margin:0; text-wrap:balance; }
+.sub{ color:var(--ink2); font-size:13px; }
+.monthbar{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-block:8px 4px; }
+.month-label{ font:700 clamp(20px,3vw,26px)/1 Spectral,Georgia,serif; min-width:9ch;
+  font-variant-numeric:tabular-nums; color:var(--accent); }
+button.ctl{ background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px;
+  padding:6px 14px; font:600 14px Inter,sans-serif; cursor:pointer; }
+button.ctl:hover{ border-color:var(--accent); }
+button.ctl:focus-visible, select:focus-visible, #scrub:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+select{ background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px;
+  padding:5px 8px; font:14px Inter,sans-serif; }
+label.ctl-lab{ color:var(--ink2); font-size:12.5px; }
+.grid{ display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:16px; align-items:start; }
+@media (max-width:860px){ .grid{ grid-template-columns:minmax(0,1fr); } }
+.mapbox{ min-width:0; background:var(--sea); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+svg{ display:block; width:100%; height:auto; }
+.dossier{ min-width:0; display:flex; flex-direction:column; gap:12px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+.card h2{ font:600 11px/1 Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--ink2); margin:0 0 8px; }
+.stat-row{ display:flex; gap:18px; flex-wrap:wrap; }
+.stat b{ display:block; font:700 22px/1.1 Spectral,Georgia,serif; font-variant-numeric:tabular-nums; }
+.stat span{ color:var(--ink2); font-size:12px; }
+#eventtext{ font-size:13.5px; color:var(--ink); margin:0; }
+#eventtext.none{ color:var(--ink2); font-style:italic; }
+.legend{ display:flex; flex-direction:column; gap:7px; font-size:13px; }
+.legend .li{ display:flex; align-items:center; gap:8px; }
+.sw{ width:9px; height:16px; border-radius:2px; flex:none; }
+.sw.loss{ width:9px; height:8px; align-self:flex-end; background:var(--loss); }
+.sw.est{ width:9px; background:none; border:1.6px dashed var(--ink2); }
+.sw.mv{ width:20px; height:0; border-top:2.5px solid var(--ink2); border-radius:0; opacity:.75; }
+.timeline-card{ margin-top:16px; }
+#tip{ position:fixed; pointer-events:none; background:var(--panel); color:var(--ink);
+  border:1px solid var(--line); border-radius:7px; padding:8px 11px; font-size:13px;
+  box-shadow:0 3px 14px rgba(0,0,0,.18); max-width:230px; z-index:30; }
+#tip .tn{ font-weight:600; margin-bottom:3px; }
+#tip .tr{ display:flex; justify-content:space-between; gap:14px; font-variant-numeric:tabular-nums; }
+#tip .muted{ color:var(--ink2); font-size:12px; }
+.note{ color:var(--ink2); font-size:12.5px; margin-top:10px; }
+table.datatab{ border-collapse:collapse; width:100%; font-size:12.5px; font-variant-numeric:tabular-nums; }
+table.datatab th, table.datatab td{ text-align:right; padding:3px 6px; border-bottom:1px solid var(--line); }
+table.datatab th:first-child, table.datatab td:first-child{ text-align:left; }
+details.tablewrap{ margin-top:14px; }
+details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
+.tabscroll{ overflow-x:auto; max-height:300px; overflow-y:auto; margin-top:8px; }
+@media (prefers-reduced-motion: reduce){ .pulse{ animation:none !important; } }
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Luftwaffe Atlas</h1>
+  <span class="sub">monthly strength, movements and losses over Europe, 1939&ndash;1945 &mdash; borders follow the month (Stanford WWII border set) &mdash; data: ww2.dk</span>
+</header>
+
+<div class="monthbar">
+  <button class="ctl" id="play">&#9654; Play</button>
+  <span class="month-label" id="monthlab">&mdash;</span>
+  <input type="range" id="scrub" min="0" max="70" value="0" style="flex:1 1 160px; accent-color:var(--accent);" aria-label="Month">
+  <label class="ctl-lab">speed <select id="speed"><option value="1100">slow</option><option value="700" selected>normal</option><option value="400">fast</option></select></label>
+  <label class="ctl-lab">show moves &ge; <select id="movemin"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option><option value="120">120</option></select> planes</label>
+  <label class="ctl-lab">view <select id="glyph"><option value="bars" selected>columns</option><option value="x">X</option></select></label>
+</div>
+
+<div class="grid">
+  <div class="mapbox"><svg id="map" viewBox="0 0 900 700" role="img" aria-label="Map of Europe with Luftwaffe strength by front"></svg></div>
+  <div class="dossier">
+    <div class="card">
+      <h2>This month</h2>
+      <div class="stat-row">
+        <div class="stat"><b id="st-total">&ndash;</b><span>aircraft</span></div>
+        <div class="stat"><b id="st-f" style="color:var(--fighter)">&ndash;</b><span>fighters</span></div>
+        <div class="stat"><b id="st-b" style="color:var(--bomber)">&ndash;</b><span>bombers</span></div>
+        <div class="stat"><b id="st-loss" style="color:var(--loss)">&ndash;</b><span>lost</span></div>
+      </div>
+      <div class="note" id="estnote"></div>
+    </div>
+    <div class="card"><h2>How to read it</h2>
+      <div class="legend">
+        <div class="li"><span class="sw" style="background:var(--fighter)"></span>day fighters</div>
+        <div class="li"><span class="sw" style="background:var(--nf)"></span>night + twin-engine fighters</div>
+        <div class="li"><span class="sw" style="background:var(--bomber)"></span>bombers</div>
+        <div class="li"><span class="sw" style="background:var(--ga)"></span>ground attack</div>
+        <div class="li"><span class="sw loss"></span>columns view: red below the line &mdash; written off (fighters left, bombers right)</div>
+        <div class="li"><span class="sw mv"></span>arrow &mdash; units transferred between fronts</div>
+        <div class="li"><span class="sw est"></span>dashed &mdash; strength estimated (no records)</div>
+      </div>
+      <div class="note">Bar or arm length is the number of planes &mdash; same linear scale everywhere (key on the map). The X view shows strength only. Hover any front for exact figures. Loss records exist only Mar&nbsp;1942&nbsp;&ndash;&nbsp;Dec&nbsp;1944.</div>
+    </div>
+  </div>
+</div>
+
+<div class="card timeline-card">
+  <h2>Strength and losses, whole war</h2>
+  <svg id="tl" viewBox="0 0 1160 150" role="img" aria-label="Timeline of total aircraft and monthly losses"></svg>
+  <div class="note">Grey area: total aircraft. Red bars: written off that month. Click anywhere to jump.</div>
+</div>
+
+<div class="card timeline-card"><h2>The war this month</h2><p id="eventtext"></p></div>
+
+<details class="tablewrap"><summary>Data table for this month</summary>
+  <div class="tabscroll"><table class="datatab" id="dtab"></table></div>
+</details>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+(async function(){
+  const [data, geo] = await Promise.all([
+    fetch('luftwaffe_data.json').then(r=>r.json()),
+    fetch('europe_1938.geojson').then(r=>r.json())
+  ]);
+  const months = data.months, F = data.fronts, S = data.series, MV = data.moves, EV = data.events||{};
+  const [lw0,lw1] = data.loss_window;
+  const fIdx = Object.fromEntries(F.map(f=>[f.id,f]));
+  // series lookup: m -> front -> row
+  const byM = Array.from({length:months.length},()=>({}));
+  S.forEach(r=>{ byM[r.m][r.front]=r; });
+  const mvByM = Array.from({length:months.length},()=>[]);
+  MV.forEach(r=>{ if(mvByM[r.m]) mvByM[r.m].push(r); });
+
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const fmt = d3.format(',');
+
+  // ---- projection & base map ----
+  const W=900, H=700, svg=d3.select('#map');
+  const proj = d3.geoConicConformal().rotate([-18,0]).parallels([40,65]);
+  const frame = {type:'Polygon',coordinates:[[[-11,29],[-11,71],[53,71],[53,29],[-11,29]]]};
+  proj.fitExtent([[0,0],[W,H]], frame);
+  // planar path: project each vertex, join with straight lines
+  // (d3's spherical renderer misdraws the bbox-clipped USSR ring)
+  const planar = f=>{
+    const g=f.geometry, polys = g.type==='Polygon' ? [g.coordinates] : g.coordinates;
+    let d='';
+    polys.forEach(p=>p.forEach(ring=>{
+      ring.forEach((c,i)=>{ const [x,y]=proj(c); d += (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1); });
+      d+='Z';
+    }));
+    return d;
+  };
+  const gBase = svg.append('g'), gLand = svg.append('g'), gMove = svg.append('g'), gFront = svg.append('g'), gLab = svg.append('g');
+
+  // North Africa / Middle East stay on the 1938 layer; Europe redraws per month
+  const NA_ME = new Set(['Morocco','Algeria','Tunisia','Libya','Egypt','Israel','Palestine',
+    'Syria','Lebanon','Jordan','Iraq','Iran','Saudi Arabia','Turkey','Cyprus']);
+  const baseFeats = geo.features.filter(f=>NA_ME.has(f.properties.NAME));
+
+  function landStyle(sel){
+    sel.attr('d', planar).attr('fill-rule','evenodd')
+      .attr('fill', css('--land')).attr('stroke', css('--border')).attr('stroke-width', .6);
+  }
+  function paintBase(){ landStyle(gBase.selectAll('path').data(baseFeats).join('path')); }
+  let monthFeats = geo.features.filter(f=>!NA_ME.has(f.properties.NAME));
+  function paintMonth(){ landStyle(gLand.selectAll('path').data(monthFeats).join('path')); }
+  paintBase(); paintMonth();
+
+  // month-by-month borders (Stanford WWII shapefiles), fetched lazily and cached
+  const borderCache = {};
+  async function loadBorders(key){
+    if(!(key in borderCache)){
+      try{
+        const r = await fetch('borders/'+key+'.geojson');
+        borderCache[key] = r.ok ? (await r.json()).features : null;
+      }catch(e){ borderCache[key] = null; }
+    }
+    return borderCache[key];
+  }
+  function setBorderMonth(key){
+    loadBorders(key).then(fs=>{
+      if(fs && months[cur]===key){ monthFeats = fs; paintMonth(); }
+    });
+    const nxt = months.indexOf(key)+1;
+    if(nxt>0 && nxt<months.length) loadBorders(months[nxt]);
+  }
+  // repaint on theme change
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{ paintBase(); paintMonth(); draw(cur,false); drawTL(); });
+
+  F.forEach(f=>{ [f.x,f.y]=proj([f.lon,f.lat]); });
+
+  // small always-on labels for the anchor fronts
+  const anchors = new Set(['France','eastern_germany','prussia_poland','southern_italy','central_russia','southern_russia','Egypt','Baltics']);
+  gLab.selectAll('text').data(F.filter(f=>anchors.has(f.id))).join('text')
+    .attr('x',d=>d.x).attr('y',d=>d.y+16).attr('text-anchor','middle')
+    .attr('font-size',11).attr('font-family','Inter,sans-serif')
+    .attr('fill', 'currentColor').attr('opacity',.55)
+    .style('pointer-events','none')
+    .text(d=>d.name);
+  svg.style('color','var(--ink2)');
+
+  // height key, bottom-left of the map
+  (function(){
+    const k = svg.append('g').attr('transform',`translate(46,${H-34})`);
+    const kmax = d3.max(S,r=>Math.max(r.fd,r.fn,r.bb,r.ga,r.lf,r.lb));
+    [250,500].forEach((v,i)=>{
+      k.append('rect').attr('x',i*26).attr('y',-88*v/kmax)
+        .attr('width',8).attr('height',88*v/kmax)
+        .attr('fill','var(--ink2)').attr('opacity',.45).attr('rx',1.5);
+      k.append('text').attr('x',i*26+4).attr('y',14).attr('text-anchor','middle')
+        .attr('font-size',10).attr('fill','var(--ink2)').text(v);
+    });
+    k.append('text').attr('x',58).attr('y',14).attr('font-size',10)
+      .attr('fill','var(--ink2)').text('planes');
+  })();
+
+  // ---- scales ----
+  // length is LINEAR in plane count: differences stay honest to the eye
+  const max4 = d3.max(S, r=>Math.max(r.fd,r.fn,r.bb,r.ga,r.lf,r.lb));
+  const aScale = d3.scaleLinear().domain([0,max4]).range([0,88]);
+  // linear width: a 300-plane transfer is visibly fatter than a 30-plane one
+  const wScale = d3.scaleLinear().domain([15,d3.max(MV,m=>m.n)]).range([0.8,11]);
+
+  // ---- tooltip ----
+  const tip = document.getElementById('tip');
+  function showTip(ev,d,row){
+    const est = row && !row.real;
+    tip.innerHTML = `<div class="tn">${d.name}</div>`
+      + (row ? `<div class="tr"><span>Day fighters</span><b>${fmt(row.fd)}</b></div>
+                <div class="tr"><span>Night / TE fighters</span><b>${fmt(row.fn)}</b></div>
+                <div class="tr"><span>Bombers</span><b>${fmt(row.bb)}</b></div>
+                <div class="tr"><span>Ground attack</span><b>${fmt(row.ga)}</b></div>
+                <div class="tr"><span>Lost</span><b>${(cur>=lw0&&cur<=lw1)?fmt(row.loss):'no record'}</b></div>`
+             : '<div class="muted">no units here</div>')
+      + (est ? '<div class="muted">strength estimated</div>' : '');
+    tip.hidden=false;
+    const r=tip.getBoundingClientRect();
+    tip.style.left=Math.min(ev.clientX+14, innerWidth-r.width-8)+'px';
+    tip.style.top=Math.min(ev.clientY+14, innerHeight-r.height-8)+'px';
+  }
+  function hideTip(){ tip.hidden=true; }
+
+  // ---- per-month draw ----
+  let cur=0, playing=false, timer=null;
+  function draw(m, animate=true){
+    cur=m;
+    setBorderMonth(months[m]);
+    const rows = byM[m];
+    const t = animate ? svg.transition().duration(450) : svg.transition().duration(0);
+
+    // fronts: four columns (columns view) or four diagonal arms (X view), all zeroed at the spot
+    const fr = F.map(f=>{
+      const r = rows[f.id];
+      const tot = r ? r.f+r.b : 0;
+      return {...f, row:r, tot};
+    });
+    const mode = document.getElementById('glyph').value;
+    const TYPES = [
+      {k:'fd', col:'var(--fighter)', dx: 1, dy:-1},
+      {k:'fn', col:'var(--nf)',      dx:-1, dy:-1},
+      {k:'bb', col:'var(--bomber)',  dx: 1, dy: 1},
+      {k:'ga', col:'var(--ga)',      dx:-1, dy: 1}
+    ];
+    const CW=5, CG=1, X0=-2*CW-1.5*CG;
+    const lossOn = d=>d.row&&m>=lw0&&m<=lw1;
+    const g = gFront.selectAll('g.fr').data(fr, d=>d.id)
+      .join(enter=>{
+        const e=enter.append('g').attr('class','fr').attr('transform',d=>`translate(${d.x},${d.y})`);
+        e.append('line').attr('class','base');
+        TYPES.forEach((tp,i)=>e.append('rect').attr('class','c'+i).attr('rx',1));
+        e.append('rect').attr('class','rlf').attr('rx',1);
+        e.append('rect').attr('class','rlb').attr('rx',1);
+        TYPES.forEach((tp,i)=>e.append('line').attr('class','a'+i).attr('stroke-linecap','butt'));
+        e.append('circle').attr('class','ctr');
+        e.append('rect').attr('class','hit').attr('fill','transparent');
+        return e;
+      });
+    g.select('line.base')
+      .attr('x1',X0-2).attr('x2',-X0+2).attr('y1',0).attr('y2',0)
+      .attr('stroke','var(--ink2)').attr('stroke-width',1.1)
+      .attr('opacity',d=>mode==='bars'&&d.tot?.8:0);
+    g.select('circle.ctr')
+      .attr('r',1.8).attr('fill','var(--ink2)')
+      .attr('opacity',d=>mode==='x'&&d.tot?.9:0);
+    TYPES.forEach((tp,i)=>{
+      g.select('rect.c'+i).transition(t)
+        .attr('x',X0+i*(CW+CG)).attr('width',CW)
+        .attr('y',d=>mode==='bars'&&d.row?-aScale(d.row[tp.k]):0)
+        .attr('height',d=>mode==='bars'&&d.row?aScale(d.row[tp.k]):0)
+        .attr('fill',tp.col)
+        .attr('stroke',d=>d.row&&!d.row.real?'var(--ink2)':'none')
+        .attr('stroke-dasharray',d=>d.row&&!d.row.real?'3,2':null).attr('stroke-width',.7);
+      g.select('line.a'+i).transition(t)
+        .attr('x1',0).attr('y1',0)
+        .attr('x2',d=>{ const v=mode==='x'&&d.row?aScale(d.row[tp.k]):0; return tp.dx*v*Math.SQRT1_2; })
+        .attr('y2',d=>{ const v=mode==='x'&&d.row?aScale(d.row[tp.k]):0; return tp.dy*v*Math.SQRT1_2; })
+        .attr('stroke',tp.col).attr('stroke-width',5)
+        .attr('stroke-dasharray',d=>d.row&&!d.row.real?'4,3':null)
+        .attr('opacity',d=>mode==='x'&&d.row&&d.row[tp.k]>0?1:0);
+    });
+    // losses mirror DOWN from the baseline (columns view): fighters left, bombers right
+    g.select('rect.rlf').transition(t)
+      .attr('x',X0).attr('width',2*CW+CG).attr('y',2)
+      .attr('height',d=>mode==='bars'&&lossOn(d)?aScale(d.row.lf):0)
+      .attr('fill','var(--loss)').attr('opacity',.9);
+    g.select('rect.rlb').transition(t)
+      .attr('x',CG/2).attr('width',2*CW+CG).attr('y',2)
+      .attr('height',d=>mode==='bars'&&lossOn(d)?aScale(d.row.lb):0)
+      .attr('fill','var(--loss)').attr('opacity',.9);
+    g.select('rect.hit')
+      .attr('x',-46).attr('width',92)
+      .attr('y',-92).attr('height',186)
+      .on('mousemove', (ev,d)=>showTip(ev,d,d.row))
+      .on('mouseleave', hideTip);
+
+    // movements
+    const minN = +document.getElementById('movemin').value;
+    const mv = mvByM[m].filter(r=>r.n>=minN && fIdx[r.from] && fIdx[r.to]);
+    const mpath = d=>{
+      const a=fIdx[d.from], b=fIdx[d.to];
+      const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+      const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy)||1;
+      const cx=mx-dy/L*L*.18, cy=my+dx/L*L*.18;
+      return `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`;
+    };
+    gMove.selectAll('path').data(mv, d=>d.from+'>'+d.to+'@'+d.m)
+      .join(enter=>enter.append('path')
+          .attr('d',mpath).attr('fill','none')
+          .attr('stroke','var(--ink2)').attr('opacity',0)
+          .each(function(){ const l=this.getTotalLength(); d3.select(this)
+            .attr('stroke-dasharray',l).attr('stroke-dashoffset',l); }),
+        update=>update, exit=>exit.transition().duration(200).attr('opacity',0).remove())
+      .attr('stroke-width',d=>wScale(d.n))
+      .attr('marker-end','url(#ah)')
+      .transition(t).attr('opacity',.55).attr('stroke-dashoffset',0);
+
+    // side panel
+    const tots = fr.reduce((a,d)=>{ if(d.row){a.f+=d.row.f; a.b+=d.row.b; a.l+=d.row.loss;} return a; },{f:0,b:0,l:0});
+    document.getElementById('monthlab').textContent = months[m];
+    document.getElementById('st-total').textContent = fmt(tots.f+tots.b);
+    document.getElementById('st-f').textContent = fmt(tots.f);
+    document.getElementById('st-b').textContent = fmt(tots.b);
+    document.getElementById('st-loss').textContent = (m>=lw0&&m<=lw1) ? fmt(tots.l) : 'no record';
+    document.getElementById('estnote').textContent =
+      (m<lw0) ? 'Strength before Mar 1942 is estimated from unit types.' :
+      (m>lw1) ? 'Records end Dec 1944; later strength is estimated.' : 'Strength and losses from monthly returns.';
+    const evEl = document.getElementById('eventtext');
+    const txt = EV[months[m]];
+    evEl.textContent = txt || 'No entry for this month.';
+    evEl.classList.toggle('none', !txt);
+    document.getElementById('scrub').value = m;
+
+    // data table
+    const tb = document.getElementById('dtab');
+    const rws = fr.filter(d=>d.tot>0).sort((a,b)=>b.tot-a.tot);
+    tb.innerHTML = '<tr><th>Front</th><th>Fighters</th><th>Bombers</th><th>Lost</th></tr>'
+      + rws.map(d=>`<tr><td>${d.name}</td><td>${fmt(d.row.f)}</td><td>${fmt(d.row.b)}</td><td>${(m>=lw0&&m<=lw1)?fmt(d.row.loss):'&ndash;'}</td></tr>`).join('');
+    drawPlayhead();
+  }
+
+  // arrowhead marker
+  svg.append('defs').append('marker').attr('id','ah').attr('viewBox','0 0 10 10')
+    .attr('refX',8).attr('refY',5).attr('markerWidth',5).attr('markerHeight',5)
+    .attr('orient','auto-start-reverse')
+    .append('path').attr('d','M0,0L10,5L0,10z').attr('fill','var(--ink2)');
+
+  // ---- timeline strip ----
+  const tsvg = d3.select('#tl'), TW=1160, TH=150, pad={l:46,r:10,t:8,b:20};
+  const totalsByM = months.map((k,m)=>{
+    let f=0,b=0,l=0; Object.values(byM[m]).forEach(r=>{f+=r.f;b+=r.b;l+=r.loss;});
+    return {m, tot:f+b, loss:(m>=lw0&&m<=lw1)?l:null};
+  });
+  const x = d3.scaleLinear().domain([0,months.length-1]).range([pad.l,TW-pad.r]);
+  const y = d3.scaleLinear().domain([0,d3.max(totalsByM,d=>d.tot)]).nice().range([TH-pad.b,pad.t]);
+  function drawTL(){
+    tsvg.selectAll('*:not(defs)').remove();
+    tsvg.append('path').datum(totalsByM)
+      .attr('d', d3.area().x(d=>x(d.m)).y0(y(0)).y1(d=>y(d.tot)).curve(d3.curveMonotoneX))
+      .attr('fill','var(--ink2)').attr('opacity',.25);
+    const bw = Math.max(2,(x(1)-x(0))-2);
+    tsvg.selectAll('rect.loss').data(totalsByM.filter(d=>d.loss)).join('rect')
+      .attr('class','loss').attr('x',d=>x(d.m)-bw/2).attr('width',bw)
+      .attr('y',d=>y(d.loss)).attr('height',d=>y(0)-y(d.loss))
+      .attr('fill','var(--loss)').attr('rx',1.5);
+    y.ticks(3).forEach(v=>{
+      tsvg.append('line').attr('x1',pad.l).attr('x2',TW-pad.r).attr('y1',y(v)).attr('y2',y(v))
+        .attr('stroke','var(--line)').attr('stroke-width',.7);
+      tsvg.append('text').attr('x',pad.l-6).attr('y',y(v)+3).attr('text-anchor','end')
+        .attr('font-size',10).attr('fill','var(--ink2)').text(fmt(v));
+    });
+    for(let yr=1940;yr<=1945;yr++){
+      const i=months.indexOf(yr+'-01'); if(i<0) continue;
+      tsvg.append('text').attr('x',x(i)).attr('y',TH-6).attr('text-anchor','middle')
+        .attr('font-size',10).attr('fill','var(--ink2)').text(yr);
+    }
+    tsvg.append('line').attr('id','ph').attr('y1',pad.t).attr('y2',TH-pad.b)
+      .attr('stroke','var(--accent)').attr('stroke-width',2);
+    tsvg.append('rect').attr('x',0).attr('y',0).attr('width',TW).attr('height',TH)
+      .attr('fill','transparent').style('cursor','pointer')
+      .on('click', ev=>{ const [px]=d3.pointer(ev); jump(Math.round(x.invert(px))); })
+      .on('mousemove', ev=>{
+        const [px]=d3.pointer(ev); const i=Math.max(0,Math.min(months.length-1,Math.round(x.invert(px))));
+        const d=totalsByM[i];
+        showTip(ev,{name:months[i]},null);
+        tip.innerHTML=`<div class="tn">${months[i]}</div>
+          <div class="tr"><span>Total</span><b>${fmt(d.tot)}</b></div>
+          <div class="tr"><span>Lost</span><b>${d.loss==null?'no record':fmt(d.loss)}</b></div>`;
+      })
+      .on('mouseleave', hideTip);
+    drawPlayhead();
+  }
+  function drawPlayhead(){ tsvg.select('#ph').attr('x1',x(cur)).attr('x2',x(cur)); }
+  drawTL();
+
+  // ---- controls ----
+  function jump(m){ m=Math.max(0,Math.min(months.length-1,m)); draw(m); }
+  function tick(){ if(cur>=months.length-1){ stop(); return; } draw(cur+1);
+    timer=setTimeout(tick, +document.getElementById('speed').value); }
+  function start(){ playing=true; document.getElementById('play').innerHTML='&#10073;&#10073; Pause';
+    if(cur>=months.length-1) cur=-1;
+    timer=setTimeout(tick, 60); }
+  function stop(){ playing=false; document.getElementById('play').innerHTML='&#9654; Play';
+    clearTimeout(timer); }
+  document.getElementById('play').addEventListener('click', ()=> playing?stop():start());
+  document.getElementById('scrub').max = months.length-1;
+  document.getElementById('scrub').addEventListener('input', e=>{ stop(); jump(+e.target.value); });
+  document.getElementById('movemin').addEventListener('change', ()=>draw(cur,false));
+  document.getElementById('glyph').addEventListener('change', ()=>draw(cur,true));
+  addEventListener('keydown', e=>{
+    if(e.key==='ArrowRight'){ stop(); jump(cur+1); }
+    if(e.key==='ArrowLeft'){ stop(); jump(cur-1); }
+    if(e.key===' '&&e.target===document.body){ e.preventDefault(); playing?stop():start(); }
+  });
+
+  jump(Math.max(0, months.indexOf('1943-08'))); // open on a month with full records
+})();
+</script>
