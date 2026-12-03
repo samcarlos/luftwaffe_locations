@@ -77,50 +77,50 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
 <div class="wrap">
 <header>
   <h1>Luftwaffe Atlas</h1>
-  <span class="sub">monthly strength, movements and losses over Europe, 1939&ndash;1945 &mdash; borders follow the month (Stanford WWII border set) &mdash; data: ww2.dk</span>
+  <span class="sub">Number of planes, movements and losses over Europe, month by month, 1939&ndash;1945 &mdash; borders follow the month (Stanford WWII border set) &mdash; data: ww2.dk</span>
 </header>
 
 <div class="monthbar">
   <button class="ctl" id="play">&#9654; Play</button>
   <span class="month-label" id="monthlab">&mdash;</span>
   <input type="range" id="scrub" min="0" max="70" value="0" style="flex:1 1 160px; accent-color:var(--accent);" aria-label="Month">
-  <label class="ctl-lab">speed <select id="speed"><option value="1100">slow</option><option value="700" selected>normal</option><option value="400">fast</option></select></label>
-  <label class="ctl-lab">show moves &ge; <select id="movemin"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option><option value="120">120</option></select> planes</label>
-  <label class="ctl-lab">view <select id="glyph"><option value="bars" selected>columns</option><option value="x">X</option></select></label>
+  <label class="ctl-lab">Speed <select id="speed"><option value="1100">slow</option><option value="700" selected>normal</option><option value="400">fast</option></select></label>
+  <label class="ctl-lab">Show moves &ge; <select id="movemin"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option><option value="120">120</option></select> planes</label>
+  <label class="ctl-lab">View <select id="glyph"><option value="bars" selected>columns</option><option value="x">X</option></select></label>
 </div>
 
 <div class="grid">
-  <div class="mapbox"><svg id="map" viewBox="0 0 900 700" role="img" aria-label="Map of Europe with Luftwaffe strength by front"></svg></div>
+  <div class="mapbox"><svg id="map" viewBox="0 0 900 700" role="img" aria-label="Map of Europe with the number of Luftwaffe planes by front"></svg></div>
   <div class="dossier">
     <div class="card">
       <h2>This month</h2>
       <div class="stat-row">
-        <div class="stat"><b id="st-total">&ndash;</b><span>aircraft</span></div>
-        <div class="stat"><b id="st-f" style="color:var(--fighter)">&ndash;</b><span>fighters</span></div>
-        <div class="stat"><b id="st-b" style="color:var(--bomber)">&ndash;</b><span>bombers</span></div>
-        <div class="stat"><b id="st-loss" style="color:var(--loss)">&ndash;</b><span>lost</span></div>
+        <div class="stat"><b id="st-total">&ndash;</b><span>Planes</span></div>
+        <div class="stat"><b id="st-f" style="color:var(--fighter)">&ndash;</b><span>Fighters</span></div>
+        <div class="stat"><b id="st-b" style="color:var(--bomber)">&ndash;</b><span>Bombers</span></div>
+        <div class="stat"><b id="st-loss" style="color:var(--loss)">&ndash;</b><span>Lost</span></div>
       </div>
       <div class="note" id="estnote"></div>
     </div>
     <div class="card"><h2>How to read it</h2>
       <div class="legend">
-        <div class="li"><span class="sw" style="background:var(--fighter)"></span>day fighters</div>
-        <div class="li"><span class="sw" style="background:var(--nf)"></span>night + twin-engine fighters</div>
-        <div class="li"><span class="sw" style="background:var(--bomber)"></span>bombers</div>
-        <div class="li"><span class="sw" style="background:var(--ga)"></span>ground attack</div>
-        <div class="li"><span class="sw loss"></span>columns view: red below the line &mdash; written off (fighters left, bombers right)</div>
-        <div class="li"><span class="sw mv"></span>arrow &mdash; units transferred between fronts</div>
-        <div class="li"><span class="sw est"></span>dashed &mdash; strength estimated (no records)</div>
+        <div class="li"><span class="sw" style="background:var(--fighter)"></span>Day Fighters</div>
+        <div class="li"><span class="sw" style="background:var(--nf)"></span>Night + Twin-Engine Fighters</div>
+        <div class="li"><span class="sw" style="background:var(--bomber)"></span>Bombers</div>
+        <div class="li"><span class="sw" style="background:var(--ga)"></span>Ground Attack</div>
+        <div class="li"><span class="sw loss"></span>Columns view: red below the line &mdash; planes written off (fighters left, bombers right)</div>
+        <div class="li"><span class="sw mv"></span>Arrow &mdash; units transferred between fronts</div>
+        <div class="li"><span class="sw est"></span>Dashed &mdash; number of planes estimated (no records)</div>
       </div>
-      <div class="note">Bar or arm length is the number of planes &mdash; same linear scale everywhere (key on the map). The X view shows strength only. Hover any front for exact figures. Loss records exist only Mar&nbsp;1942&nbsp;&ndash;&nbsp;Dec&nbsp;1944.</div>
+      <div class="note">Bar or arm length is the number of planes &mdash; same linear scale everywhere (key on the map). The X view shows plane counts only, without losses. Hover any front for exact figures. Loss records exist only Mar&nbsp;1942&nbsp;&ndash;&nbsp;Dec&nbsp;1944.</div>
     </div>
   </div>
 </div>
 
 <div class="card timeline-card">
-  <h2>Strength and losses, whole war</h2>
+  <h2>Number of planes and losses, whole war</h2>
   <svg id="tl" viewBox="0 0 1160 150" role="img" aria-label="Timeline of total aircraft and monthly losses"></svg>
-  <div class="note">Grey area: total aircraft. Red bars: written off that month. Click anywhere to jump.</div>
+  <div class="note">Grey area: total number of planes. Red bars: planes written off that month. Click anywhere to jump.</div>
 </div>
 
 <div class="card timeline-card"><h2>The war this month</h2><p id="eventtext"></p></div>
@@ -226,7 +226,7 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
         .attr('font-size',10).attr('fill','var(--ink2)').text(v);
     });
     k.append('text').attr('x',58).attr('y',14).attr('font-size',10)
-      .attr('fill','var(--ink2)').text('planes');
+      .attr('fill','var(--ink2)').text('Planes');
   })();
 
   // ---- scales ----
@@ -241,13 +241,13 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
   function showTip(ev,d,row){
     const est = row && !row.real;
     tip.innerHTML = `<div class="tn">${d.name}</div>`
-      + (row ? `<div class="tr"><span>Day fighters</span><b>${fmt(row.fd)}</b></div>
-                <div class="tr"><span>Night / TE fighters</span><b>${fmt(row.fn)}</b></div>
+      + (row ? `<div class="tr"><span>Day Fighters</span><b>${fmt(row.fd)}</b></div>
+                <div class="tr"><span>Night / TE Fighters</span><b>${fmt(row.fn)}</b></div>
                 <div class="tr"><span>Bombers</span><b>${fmt(row.bb)}</b></div>
-                <div class="tr"><span>Ground attack</span><b>${fmt(row.ga)}</b></div>
+                <div class="tr"><span>Ground Attack</span><b>${fmt(row.ga)}</b></div>
                 <div class="tr"><span>Lost</span><b>${(cur>=lw0&&cur<=lw1)?fmt(row.loss):'no record'}</b></div>`
              : '<div class="muted">no units here</div>')
-      + (est ? '<div class="muted">strength estimated</div>' : '');
+      + (est ? '<div class="muted">plane counts estimated</div>' : '');
     tip.hidden=false;
     const r=tip.getBoundingClientRect();
     tip.style.left=Math.min(ev.clientX+14, innerWidth-r.width-8)+'px';
@@ -357,8 +357,8 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
     document.getElementById('st-b').textContent = fmt(tots.b);
     document.getElementById('st-loss').textContent = (m>=lw0&&m<=lw1) ? fmt(tots.l) : 'no record';
     document.getElementById('estnote').textContent =
-      (m<lw0) ? 'Strength before Mar 1942 is estimated from unit types.' :
-      (m>lw1) ? 'Records end Dec 1944; later strength is estimated.' : 'Strength and losses from monthly returns.';
+      (m<lw0) ? 'Plane counts before Mar 1942 are estimated from unit types.' :
+      (m>lw1) ? 'Records end Dec 1944; later plane counts are estimated.' : 'Plane counts and losses from monthly returns.';
     const evEl = document.getElementById('eventtext');
     const txt = EV[months[m]];
     evEl.textContent = txt || 'No entry for this month.';
