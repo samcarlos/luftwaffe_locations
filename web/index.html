@@ -163,7 +163,7 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
   // ---- projection & base map ----
   const W=900, H=700, svg=d3.select('#map');
   const proj = d3.geoConicConformal().rotate([-18,0]).parallels([40,65]);
-  const frame = {type:'Polygon',coordinates:[[[-11,29],[-11,71],[53,71],[53,29],[-11,29]]]};
+  const frame = {type:'Polygon',coordinates:[[[-11,29],[-11,71],[46,71],[46,29],[-11,29]]]};
   proj.fitExtent([[0,0],[W,H]], frame);
   // planar path: project each vertex, join with straight lines
   // (d3's spherical renderer misdraws the bbox-clipped USSR ring)
