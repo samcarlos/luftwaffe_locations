@@ -470,6 +470,14 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
     if(e.key===' '&&e.target===document.body){ e.preventDefault(); playing?stop():start(); }
   });
 
-  jump(Math.max(0, months.indexOf('1943-08'))); // open on a month with full records
+  // ?m=1943-08 (or an index) opens on that month; ?shoah=1 turns the overlay on
+  const qp = new URLSearchParams(location.search);
+  if(qp.get('shoah')==='1') document.getElementById('shoahflag').checked = true;
+  let m0 = Math.max(0, months.indexOf('1943-08')); // default: a month with full records
+  if(qp.has('m')){
+    const v = qp.get('m'), i = /^\d+$/.test(v) ? +v : months.indexOf(v);
+    if(i>=0 && i<months.length) m0 = i;
+    draw(m0, false);  // a shared month link opens settled, not mid-animation
+  } else jump(m0);
 })();
 </script>
