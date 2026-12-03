@@ -92,7 +92,6 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
   <input type="range" id="scrub" min="0" max="70" value="0" style="flex:1 1 160px; accent-color:var(--accent);" aria-label="Month">
   <label class="ctl-lab">Speed <select id="speed"><option value="1100">slow</option><option value="700" selected>normal</option><option value="400">fast</option></select></label>
   <label class="ctl-lab">Show moves &ge; <select id="movemin"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option><option value="120">120</option></select> planes</label>
-  <label class="ctl-lab">View <select id="glyph"><option value="bars" selected>columns</option><option value="x">X</option></select></label>
 </div>
 
 <div class="grid">
@@ -114,12 +113,12 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
         <div class="li"><span class="sw" style="background:var(--nf)"></span>Night + Twin-Engine Fighters</div>
         <div class="li"><span class="sw" style="background:var(--bomber)"></span>Bombers</div>
         <div class="li"><span class="sw" style="background:var(--ga)"></span>Ground Attack</div>
-        <div class="li"><span class="sw loss"></span>Columns view: red below the line &mdash; planes written off (fighters left, bombers right)</div>
+        <div class="li"><span class="sw loss"></span>Red below the line &mdash; planes written off (fighters left, bombers right)</div>
         <div class="li"><span class="sw mv"></span>Arrow &mdash; units transferred between fronts</div>
         <div class="li"><span class="sw est"></span>Dashed &mdash; number of planes estimated (no records)</div>
         <div class="li" id="shoahleg" hidden><span class="sw shoah"></span>Diamond &mdash; Shoah site this month (see below the timeline)</div>
       </div>
-      <div class="note">Bar or arm length is the number of planes &mdash; same linear scale everywhere (key on the map). The X view shows plane counts only, without losses. Hover any front for exact figures. Loss records exist only Mar&nbsp;1942&nbsp;&ndash;&nbsp;Dec&nbsp;1944.</div>
+      <div class="note">Bar length is the number of planes &mdash; same linear scale everywhere (key on the map). Hover any front for exact figures. Loss records exist only Mar&nbsp;1942&nbsp;&ndash;&nbsp;Dec&nbsp;1944.</div>
     </div>
   </div>
 </div>
@@ -275,18 +274,17 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
     const rows = byM[m];
     const t = animate ? svg.transition().duration(450) : svg.transition().duration(0);
 
-    // fronts: four columns (columns view) or four diagonal arms (X view), all zeroed at the spot
+    // fronts: four columns up from the baseline, losses mirrored down
     const fr = F.map(f=>{
       const r = rows[f.id];
       const tot = r ? r.f+r.b : 0;
       return {...f, row:r, tot};
     });
-    const mode = document.getElementById('glyph').value;
     const TYPES = [
-      {k:'fd', col:'var(--fighter)', dx: 1, dy:-1},
-      {k:'fn', col:'var(--nf)',      dx:-1, dy:-1},
-      {k:'bb', col:'var(--bomber)',  dx: 1, dy: 1},
-      {k:'ga', col:'var(--ga)',      dx:-1, dy: 1}
+      {k:'fd', col:'var(--fighter)'},
+      {k:'fn', col:'var(--nf)'},
+      {k:'bb', col:'var(--bomber)'},
+      {k:'ga', col:'var(--ga)'}
     ];
     const CW=5, CG=1, X0=-2*CW-1.5*CG;
     const lossOn = d=>d.row&&m>=lw0&&m<=lw1;
@@ -297,42 +295,30 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
         TYPES.forEach((tp,i)=>e.append('rect').attr('class','c'+i).attr('rx',1));
         e.append('rect').attr('class','rlf').attr('rx',1);
         e.append('rect').attr('class','rlb').attr('rx',1);
-        TYPES.forEach((tp,i)=>e.append('line').attr('class','a'+i).attr('stroke-linecap','butt'));
-        e.append('circle').attr('class','ctr');
         e.append('rect').attr('class','hit').attr('fill','transparent');
         return e;
       });
     g.select('line.base')
       .attr('x1',X0-2).attr('x2',-X0+2).attr('y1',0).attr('y2',0)
       .attr('stroke','var(--ink2)').attr('stroke-width',1.1)
-      .attr('opacity',d=>mode==='bars'&&d.tot?.8:0);
-    g.select('circle.ctr')
-      .attr('r',1.8).attr('fill','var(--ink2)')
-      .attr('opacity',d=>mode==='x'&&d.tot?.9:0);
+      .attr('opacity',d=>d.tot?.8:0);
     TYPES.forEach((tp,i)=>{
       g.select('rect.c'+i).transition(t)
         .attr('x',X0+i*(CW+CG)).attr('width',CW)
-        .attr('y',d=>mode==='bars'&&d.row?-aScale(d.row[tp.k]):0)
-        .attr('height',d=>mode==='bars'&&d.row?aScale(d.row[tp.k]):0)
+        .attr('y',d=>d.row?-aScale(d.row[tp.k]):0)
+        .attr('height',d=>d.row?aScale(d.row[tp.k]):0)
         .attr('fill',tp.col)
         .attr('stroke',d=>d.row&&!d.row.real?'var(--ink2)':'none')
         .attr('stroke-dasharray',d=>d.row&&!d.row.real?'3,2':null).attr('stroke-width',.7);
-      g.select('line.a'+i).transition(t)
-        .attr('x1',0).attr('y1',0)
-        .attr('x2',d=>{ const v=mode==='x'&&d.row?aScale(d.row[tp.k]):0; return tp.dx*v*Math.SQRT1_2; })
-        .attr('y2',d=>{ const v=mode==='x'&&d.row?aScale(d.row[tp.k]):0; return tp.dy*v*Math.SQRT1_2; })
-        .attr('stroke',tp.col).attr('stroke-width',5)
-        .attr('stroke-dasharray',d=>d.row&&!d.row.real?'4,3':null)
-        .attr('opacity',d=>mode==='x'&&d.row&&d.row[tp.k]>0?1:0);
     });
-    // losses mirror DOWN from the baseline (columns view): fighters left, bombers right
+    // losses mirror DOWN from the baseline: fighters left, bombers right
     g.select('rect.rlf').transition(t)
       .attr('x',X0).attr('width',2*CW+CG).attr('y',2)
-      .attr('height',d=>mode==='bars'&&lossOn(d)?aScale(d.row.lf):0)
+      .attr('height',d=>lossOn(d)?aScale(d.row.lf):0)
       .attr('fill','var(--loss)').attr('opacity',.9);
     g.select('rect.rlb').transition(t)
       .attr('x',CG/2).attr('width',2*CW+CG).attr('y',2)
-      .attr('height',d=>mode==='bars'&&lossOn(d)?aScale(d.row.lb):0)
+      .attr('height',d=>lossOn(d)?aScale(d.row.lb):0)
       .attr('fill','var(--loss)').attr('opacity',.9);
     g.select('rect.hit')
       .attr('x',-46).attr('width',92)
@@ -477,7 +463,6 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
   document.getElementById('scrub').max = months.length-1;
   document.getElementById('scrub').addEventListener('input', e=>{ stop(); jump(+e.target.value); });
   document.getElementById('movemin').addEventListener('change', ()=>draw(cur,false));
-  document.getElementById('glyph').addEventListener('change', ()=>draw(cur,true));
   document.getElementById('shoahflag').addEventListener('change', ()=>draw(cur,false));
   addEventListener('keydown', e=>{
     if(e.key==='ArrowRight'){ stop(); jump(cur+1); }
