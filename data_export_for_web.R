@@ -102,9 +102,22 @@ ev$text = iconv(ev$text, from = 'UTF-8', to = 'UTF-8', sub = ' ')
 ev$key = substr(ev$date, 1, 7)
 events = as.list(tapply(ev$text, ev$key, function(x) paste(x[nchar(x) > 0], collapse = ' ')))
 
+# Shoah timeline (data/shoah_timeline.csv), keyed by month:
+# "Deportations — Netherlands. Mass Shootings — Ukraine."
+sh = read.csv('data/shoah_timeline.csv')
+sh$key = substr(sh$date, 1, 7)
+shoah = lapply(split(sh, sh$key), function(x){
+  parts = sapply(split(x$country, x$Text), function(cs) paste(unique(cs), collapse = ', '))
+  # drop the country list when the label already names it ("Death Marches to Germany")
+  txt = ifelse(mapply(grepl, parts, names(parts)), names(parts),
+               paste0(names(parts), ' in ', parts))
+  paste0(txt, collapse = '. ')
+})
+
 out = list(
   months = month_keys,
   events = events,
+  shoah = shoah,
   loss_window = c(match('1942-03', month_keys) - 1, match('1944-12', month_keys) - 1),
   fronts = avg_locs %>% select(id = map_front, name, lat, lon, side),
   series = by_front,

@@ -51,6 +51,9 @@ svg{ display:block; width:100%; height:auto; }
 .stat span{ color:var(--ink2); font-size:12px; }
 #eventtext{ font-size:13.5px; color:var(--ink); margin:0; }
 #eventtext.none{ color:var(--ink2); font-style:italic; }
+#shoahtext{ font-size:13px; color:var(--ink2); margin:8px 0 0; padding-left:10px; border-left:3px solid var(--loss); }
+.evhead{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.evhead label{ font-size:12px; color:var(--ink2); white-space:nowrap; cursor:pointer; }
 .legend{ display:flex; flex-direction:column; gap:7px; font-size:13px; }
 .legend .li{ display:flex; align-items:center; gap:8px; }
 .sw{ width:9px; height:16px; border-radius:2px; flex:none; }
@@ -123,7 +126,12 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
   <div class="note">Grey area: total number of planes. Red bars: planes written off that month. Click anywhere to jump.</div>
 </div>
 
-<div class="card timeline-card"><h2>The war this month</h2><p id="eventtext"></p></div>
+<div class="card timeline-card">
+  <div class="evhead"><h2>The war this month</h2>
+    <label><input type="checkbox" id="shoahflag"> Include Holocaust events</label></div>
+  <p id="eventtext"></p>
+  <p id="shoahtext" hidden></p>
+</div>
 
 <details class="tablewrap"><summary>Data table for this month</summary>
   <div class="tabscroll"><table class="datatab" id="dtab"></table></div>
@@ -137,7 +145,7 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
     fetch('luftwaffe_data.json').then(r=>r.json()),
     fetch('europe_1938.geojson').then(r=>r.json())
   ]);
-  const months = data.months, F = data.fronts, S = data.series, MV = data.moves, EV = data.events||{};
+  const months = data.months, F = data.fronts, S = data.series, MV = data.moves, EV = data.events||{}, SH = data.shoah||{};
   const [lw0,lw1] = data.loss_window;
   const fIdx = Object.fromEntries(F.map(f=>[f.id,f]));
   // series lookup: m -> front -> row
@@ -363,6 +371,10 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
     const txt = EV[months[m]];
     evEl.textContent = txt || 'No entry for this month.';
     evEl.classList.toggle('none', !txt);
+    const shEl = document.getElementById('shoahtext');
+    const stx = SH[months[m]];
+    shEl.textContent = stx ? 'The Shoah this month: ' + stx + '.' : 'The Shoah: no entry for this month.';
+    shEl.hidden = !document.getElementById('shoahflag').checked;
     document.getElementById('scrub').value = m;
 
     // data table
@@ -441,6 +453,7 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
   document.getElementById('scrub').addEventListener('input', e=>{ stop(); jump(+e.target.value); });
   document.getElementById('movemin').addEventListener('change', ()=>draw(cur,false));
   document.getElementById('glyph').addEventListener('change', ()=>draw(cur,true));
+  document.getElementById('shoahflag').addEventListener('change', ()=>draw(cur,false));
   addEventListener('keydown', e=>{
     if(e.key==='ArrowRight'){ stop(); jump(cur+1); }
     if(e.key==='ArrowLeft'){ stop(); jump(cur-1); }
