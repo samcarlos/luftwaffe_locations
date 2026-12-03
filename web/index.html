@@ -1,53 +1,55 @@
 <title>Luftwaffe Atlas</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Vollkorn:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 /* layout: full-width map with a narrow dossier column; timeline strip pinned under the map */
 :root{
-  --bg:#faf7f0; --panel:#f1ecdf; --ink:#26221a; --ink2:#6b6355; --line:#d8d0bf;
-  --sea:#e7e9e3; --land:#f6f2e6; --border:#b9b2a0;
-  --fighter:#c2791f; --nf:#b0508b; --bomber:#4a7fb5; --ga:#3a8f5f; --loss:#b3372b; --accent:#8a6d3b;
+  --bg:#e8dec2; --panel:#f1e8cf; --ink:#2b2115; --ink2:#6e5e42; --line:#c3b48e;
+  --sea:#d6cba6; --land:#f3ebd4; --border:#8a7853;
+  --fighter:#a8650e; --nf:#a2437c; --bomber:#3d6f9e; --ga:#2f7d50; --loss:#9e2f22; --accent:#8c2b1e;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#131b26; --panel:#1a2432; --ink:#e8e4d8; --ink2:#97a0ad; --line:#2c3a4d;
-  --sea:#101722; --land:#223040; --border:#4e617a;
-  --fighter:#c9821f; --nf:#d06ba8; --bomber:#5a95d6; --ga:#3f9a68; --loss:#e05d4e; --accent:#c8a86b;
+  --bg:#17120a; --panel:#211a0f; --ink:#e7dcbd; --ink2:#a3936e; --line:#3c3322;
+  --sea:#120e07; --land:#2a2213; --border:#5e4f32;
+  --fighter:#c9821f; --nf:#d06ba8; --bomber:#5a95d6; --ga:#3f9a68; --loss:#e05d4e; --accent:#d8a24e;
   color-scheme: dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#131b26; --panel:#1a2432; --ink:#e8e4d8; --ink2:#97a0ad; --line:#2c3a4d;
-  --sea:#101722; --land:#223040; --border:#4e617a;
-  --fighter:#c9821f; --nf:#d06ba8; --bomber:#5a95d6; --ga:#3f9a68; --loss:#e05d4e; --accent:#c8a86b;
+  --bg:#17120a; --panel:#211a0f; --ink:#e7dcbd; --ink2:#a3936e; --line:#3c3322;
+  --sea:#120e07; --land:#2a2213; --border:#5e4f32;
+  --fighter:#c9821f; --nf:#d06ba8; --bomber:#5a95d6; --ga:#3f9a68; --loss:#e05d4e; --accent:#d8a24e;
   color-scheme: dark;
 }
-body{ background:var(--bg); color:var(--ink); font:15px/1.5 Inter,system-ui,sans-serif;
+body{ background:var(--bg); color:var(--ink); font:15px/1.5 Vollkorn,Georgia,serif;
   padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
   padding-block:0 24px; }
 .wrap{ max-width:1200px; margin:0 auto; }
 header{ display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 18px; padding-block:18px 6px; }
-h1{ font:700 clamp(22px,3.5vw,32px)/1.1 Spectral,Georgia,serif; margin:0; text-wrap:balance; }
+h1{ font:700 clamp(28px,4.5vw,44px)/1.05 'UnifrakturCook',Georgia,serif; margin:0; text-wrap:balance; letter-spacing:.01em; }
 .sub{ color:var(--ink2); font-size:13px; }
 .monthbar{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-block:8px 4px; }
-.month-label{ font:700 clamp(20px,3vw,26px)/1 Spectral,Georgia,serif; min-width:9ch;
+.month-label{ font:700 clamp(20px,3vw,26px)/1 Vollkorn,Georgia,serif; min-width:9ch;
   font-variant-numeric:tabular-nums; color:var(--accent); }
-button.ctl{ background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px;
-  padding:6px 14px; font:600 14px Inter,sans-serif; cursor:pointer; }
+button.ctl{ background:var(--panel); color:var(--ink); border:1px solid var(--border); border-radius:2px;
+  padding:6px 14px; font:600 14px Vollkorn,serif; cursor:pointer; }
 button.ctl:hover{ border-color:var(--accent); }
 button.ctl:focus-visible, select:focus-visible, #scrub:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-select{ background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px;
-  padding:5px 8px; font:14px Inter,sans-serif; }
+select{ background:var(--panel); color:var(--ink); border:1px solid var(--border); border-radius:2px;
+  padding:5px 8px; font:14px Vollkorn,serif; }
 label.ctl-lab{ color:var(--ink2); font-size:12.5px; }
 .grid{ display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:16px; align-items:start; }
 @media (max-width:860px){ .grid{ grid-template-columns:minmax(0,1fr); } }
-.mapbox{ min-width:0; background:var(--sea); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.mapbox{ min-width:0; background:var(--sea); border:1.5px solid var(--border); border-radius:2px; overflow:hidden;
+  box-shadow:inset 0 0 0 1px var(--panel), inset 0 0 0 2px var(--border); }
 svg{ display:block; width:100%; height:auto; }
 .dossier{ min-width:0; display:flex; flex-direction:column; gap:12px; }
-.card{ background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
-.card h2{ font:600 11px/1 Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase;
+.card{ background:var(--panel); border:1px solid var(--border); border-radius:2px; padding:12px 14px;
+  box-shadow:inset 0 0 0 1px var(--panel), inset 0 0 0 2px var(--line); }
+.card h2{ font:700 12px/1 Vollkorn,serif; letter-spacing:.18em; text-transform:uppercase;
   color:var(--ink2); margin:0 0 8px; }
 .stat-row{ display:flex; gap:18px; flex-wrap:wrap; }
-.stat b{ display:block; font:700 22px/1.1 Spectral,Georgia,serif; font-variant-numeric:tabular-nums; }
+.stat b{ display:block; font:700 22px/1.1 Vollkorn,Georgia,serif; font-variant-numeric:tabular-nums; }
 .stat span{ color:var(--ink2); font-size:12px; }
 #eventtext{ font-size:13.5px; color:var(--ink); margin:0; }
 #eventtext.none{ color:var(--ink2); font-style:italic; }
@@ -59,10 +61,11 @@ svg{ display:block; width:100%; height:auto; }
 .sw{ width:9px; height:16px; border-radius:2px; flex:none; }
 .sw.loss{ width:9px; height:8px; align-self:flex-end; background:var(--loss); }
 .sw.est{ width:9px; background:none; border:1.6px dashed var(--ink2); }
+.sw.shoah{ width:11px; height:11px; background:var(--ink); transform:rotate(45deg); border-radius:0; align-self:center; }
 .sw.mv{ width:20px; height:0; border-top:2.5px solid var(--ink2); border-radius:0; opacity:.75; }
 .timeline-card{ margin-top:16px; }
 #tip{ position:fixed; pointer-events:none; background:var(--panel); color:var(--ink);
-  border:1px solid var(--line); border-radius:7px; padding:8px 11px; font-size:13px;
+  border:1px solid var(--border); border-radius:2px; padding:8px 11px; font-size:13px;
   box-shadow:0 3px 14px rgba(0,0,0,.18); max-width:230px; z-index:30; }
 #tip .tn{ font-weight:600; margin-bottom:3px; }
 #tip .tr{ display:flex; justify-content:space-between; gap:14px; font-variant-numeric:tabular-nums; }
@@ -114,6 +117,7 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
         <div class="li"><span class="sw loss"></span>Columns view: red below the line &mdash; planes written off (fighters left, bombers right)</div>
         <div class="li"><span class="sw mv"></span>Arrow &mdash; units transferred between fronts</div>
         <div class="li"><span class="sw est"></span>Dashed &mdash; number of planes estimated (no records)</div>
+        <div class="li" id="shoahleg" hidden><span class="sw shoah"></span>Diamond &mdash; Shoah site this month (see below the timeline)</div>
       </div>
       <div class="note">Bar or arm length is the number of planes &mdash; same linear scale everywhere (key on the map). The X view shows plane counts only, without losses. Hover any front for exact figures. Loss records exist only Mar&nbsp;1942&nbsp;&ndash;&nbsp;Dec&nbsp;1944.</div>
     </div>
@@ -173,7 +177,7 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
     }));
     return d;
   };
-  const gBase = svg.append('g'), gLand = svg.append('g'), gMove = svg.append('g'), gFront = svg.append('g'), gLab = svg.append('g');
+  const gBase = svg.append('g'), gLand = svg.append('g'), gMove = svg.append('g'), gFront = svg.append('g'), gLab = svg.append('g'), gShoah = svg.append('g');
 
   // North Africa / Middle East stay on the 1938 layer; Europe redraws per month
   const NA_ME = new Set(['Morocco','Algeria','Tunisia','Libya','Egypt','Israel','Palestine',
@@ -216,7 +220,7 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
   const anchors = new Set(['France','eastern_germany','prussia_poland','southern_italy','central_russia','southern_russia','Egypt','Baltics']);
   gLab.selectAll('text').data(F.filter(f=>anchors.has(f.id))).join('text')
     .attr('x',d=>d.x).attr('y',d=>d.y+16).attr('text-anchor','middle')
-    .attr('font-size',11).attr('font-family','Inter,sans-serif')
+    .attr('font-size',11).attr('font-family','Vollkorn,serif').attr('font-style','italic')
     .attr('fill', 'currentColor').attr('opacity',.55)
     .style('pointer-events','none')
     .text(d=>d.name);
@@ -372,9 +376,10 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
     evEl.textContent = txt || 'No entry for this month.';
     evEl.classList.toggle('none', !txt);
     const shEl = document.getElementById('shoahtext');
-    const stx = SH[months[m]];
-    shEl.textContent = stx ? 'The Shoah this month: ' + stx + '.' : 'The Shoah: no entry for this month.';
+    const sh = SH[months[m]];
+    shEl.textContent = sh ? 'The Shoah this month: ' + sh.t : 'The Shoah: no entry for this month.';
     shEl.hidden = !document.getElementById('shoahflag').checked;
+    drawShoah(m);
     document.getElementById('scrub').value = m;
 
     // data table
@@ -383,6 +388,26 @@ details.tablewrap summary{ cursor:pointer; color:var(--ink2); font-size:13px; }
     tb.innerHTML = '<tr><th>Front</th><th>Fighters</th><th>Bombers</th><th>Lost</th></tr>'
       + rws.map(d=>`<tr><td>${d.name}</td><td>${fmt(d.row.f)}</td><td>${fmt(d.row.b)}</td><td>${(m>=lw0&&m<=lw1)?fmt(d.row.loss):'&ndash;'}</td></tr>`).join('');
     drawPlayhead();
+  }
+
+  // Shoah sites for the month: small dark diamonds with the place name
+  function drawShoah(m){
+    const on = document.getElementById('shoahflag').checked;
+    const pts = (on && SH[months[m]]) ? SH[months[m]].pts : [];
+    document.getElementById('shoahleg').hidden = !on;
+    gShoah.selectAll('g.sh').data(pts, d=>d.p+'@'+months[m])
+      .join(enter=>{
+        const e = enter.append('g').attr('class','sh');
+        e.append('path').attr('d','M0,-7L6,0L0,7L-6,0Z')
+          .attr('fill','var(--ink)').attr('stroke','var(--bg)').attr('stroke-width',1.2);
+        e.append('text').attr('y',19).attr('text-anchor','middle')
+          .attr('font-size',10.5).attr('font-family','Vollkorn,serif').attr('font-style','italic')
+          .attr('fill','var(--ink)').attr('stroke','var(--bg)').attr('stroke-width',3)
+          .attr('paint-order','stroke').style('pointer-events','none')
+          .text(d=>d.p);
+        return e;
+      })
+      .attr('transform',d=>{ const [x,y]=proj([d.lon,d.lat]); return `translate(${x},${y})`; });
   }
 
   // arrowhead marker
